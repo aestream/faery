@@ -203,8 +203,8 @@ class Output(typing.Generic[OutputState]):
 
         Args:
             address: the UDP address as (host, port) for IPv4 and (host, port, flowinfo, scope_id) for IPv6.
-            events_per_packet: number of events per UDP packet. Defaults to 100 for both formats.
-            format: Event encoding format, either "t64_x16_y16_on8" or "t32_x16_y15_on1". Defaults to "t64_x16_y16_on8".
+            events_per_packet: number of events per UDP packet. Defaults to 100, or 256 for "spiffer".
+            format: Event encoding format, "t64_x16_y16_on8", "t32_x16_y15_on1", or "spiffer". Defaults to "t64_x16_y16_on8".
         """
         from . import udp_encoder
 
