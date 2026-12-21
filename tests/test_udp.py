@@ -12,6 +12,7 @@ import faery
     [
         ("t64_x16_y16_on8", 99, 500, 29900),
         ("t32_x16_y15_on1", 101, 500, 29950),
+        ("spiffer", 256, 500, 29970),
     ],
 )
 def test_udp_encoder_decoder(format_type, events_per_packet, num_events, port):
@@ -100,7 +101,7 @@ def run_udp_encoder_decoder(format_type, events_per_packet, num_events, port):
         assert np.array_equal(all_received["t"], test_events["t"]), (
             "Timestamps don't match"
         )
-    else:
+    elif format_type == "t32_x16_y15_on1":
         # For t32 format, timestamps are 32-bit so we check modulo 2^32
         assert np.array_equal(all_received["x"], test_events["x"]), (
             "X coordinates don't match"
@@ -115,3 +116,19 @@ def run_udp_encoder_decoder(format_type, events_per_packet, num_events, port):
         assert np.array_equal(
             all_received["t"] & 0xFFFFFFFF, test_events["t"] & 0xFFFFFFFF
         ), "Timestamps don't match"
+    elif format_type == "spiffer":
+        # spiffer does not transmit timestamps; the decoder stamps each packet
+        # with its arrival time, so we check coordinates and polarity exactly
+        # and timestamps for monotonicity only
+        assert np.array_equal(all_received["x"], test_events["x"]), (
+            "X coordinates don't match"
+        )
+        assert np.array_equal(all_received["y"], test_events["y"]), (
+            "Y coordinates don't match"
+        )
+        assert np.array_equal(all_received["on"], test_events["on"]), (
+            "Polarity doesn't match"
+        )
+        assert np.all(np.diff(all_received["t"].astype(np.int64)) >= 0), (
+            "Arrival timestamps are not monotonic"
+        )

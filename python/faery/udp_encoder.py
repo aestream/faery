@@ -19,7 +19,8 @@ def encode(
     ] = lambda _: None,
 ):
     if events_per_packet is None:
-        events_per_packet = 100
+        # spiffer transfers batches of up to 256 events (SPIFFER_BATCH_SIZE)
+        events_per_packet = 256 if format == "spiffer" else 100
 
     ipv6 = len(address) == 4
     if ipv6:
@@ -57,6 +58,24 @@ def encode(
                 buffer[0 : len(selection)]["y+on"] = (
                     (selection["y"] << 1) & 0x7FFF
                 ) | (selection["on"] & 1)
+                udp_socket.sendto(buffer[0 : len(selection)].tobytes(), address)
+            state_manager.commit(events=events)
+        state_manager.end()
+    elif format.lower().startswith("spif"):
+        # spiffer events are 32-bit words in host (little-endian) byte order:
+        # [31] timestamp flag (set: absent), [30:16] x, [15] polarity, [14:0] y.
+        # Timestamps are dropped, as spiffer does not transmit them.
+        buffer = numpy.zeros(events_per_packet, dtype="<u4")
+        state_manager.start()
+        for events in stream:
+            for index in range(0, len(events), events_per_packet):
+                selection = events[index : index + events_per_packet]
+                buffer[0 : len(selection)] = (
+                    0x80000000
+                    | ((selection["x"].astype("<u4") & 0x7FFF) << 16)
+                    | (selection["on"].astype("<u4") << 15)
+                    | (selection["y"].astype("<u4") & 0x7FFF)
+                )
                 udp_socket.sendto(buffer[0 : len(selection)].tobytes(), address)
             state_manager.commit(events=events)
         state_manager.end()

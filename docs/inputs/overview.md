@@ -58,7 +58,7 @@ faery.events_stream_from_camera() \
 ### 🌐 UDP Streams
 **Stream Type**: `EventsStream` (Infinite + Irregular)
 
-**Supported Formats**: t64_x16_y16_on8, t32_x16_y15_on1
+**Supported Formats**: t64_x16_y16_on8, t32_x16_y15_on1, spiffer
 
 **Characteristics**:
 - Network-based event streaming

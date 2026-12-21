@@ -18,7 +18,12 @@ class Receiver:
             try:
                 read = self.socket.recv_into(self.buffer)
                 if read > 0:
-                    self.queue.append(bytes(self.buffer[0:read]))
+                    self.queue.append(
+                        (
+                            bytes(self.buffer[0:read]),
+                            time.perf_counter_ns() // 1000,
+                        )
+                    )
             except socket.timeout:
                 pass
 
@@ -39,7 +44,7 @@ class Receiver:
         self.socket.settimeout(0.1)
         self.socket.bind(address)
         self.buffer = bytearray(65536)
-        self.queue: collections.deque[bytes] = collections.deque()
+        self.queue: collections.deque[tuple[bytes, int]] = collections.deque()
         self.running = True
         self.thread = threading.Thread(target=self.target, daemon=True)
         self.thread.start()
@@ -57,7 +62,8 @@ class Receiver:
         self.thread.join()
         return False
 
-    def next(self) -> bytes:
+    def next(self) -> tuple[bytes, int]:
+        """Returns the next packet and its arrival time in microseconds."""
         while True:
             try:
                 return self.queue.popleft()
@@ -86,7 +92,7 @@ class Decoder(events_stream.EventsStream):
         if self.format == "t64_x16_y16_on8":
             with Receiver(self.address) as receiver:
                 while True:
-                    raw_bytes = receiver.next()
+                    raw_bytes, _ = receiver.next()
                     events = numpy.frombuffer(
                         raw_bytes[0 : (len(raw_bytes) // 13) * 13],
                         dtype=events_stream.EVENTS_DTYPE,
@@ -99,7 +105,7 @@ class Decoder(events_stream.EventsStream):
             with Receiver(self.address) as receiver:
                 dtype = numpy.dtype([("t", "<u4"), ("x", "<u2"), ("y+on", "<u2")])
                 while True:
-                    raw_bytes = receiver.next()
+                    raw_bytes, _ = receiver.next()
                     raw_events: numpy.typing.NDArray[numpy.void] = numpy.frombuffer(
                         raw_bytes[0 : (len(raw_bytes) // 8) * 8],
                         dtype=dtype,
@@ -123,5 +129,26 @@ class Decoder(events_stream.EventsStream):
                             offset += 1 << 32
                             events["t"] += 1 << 32
                             yield events
+        elif self.format.lower().startswith("spif"):
+            # spiffer events are 32-bit words in host (little-endian) byte order:
+            # [31] timestamp flag (always 1: absent), [30:16] x, [15] polarity, [14:0] y.
+            # spiffer does not transmit timestamps, so each packet is stamped with
+            # its arrival time (microseconds, monotonic clock).
+            with Receiver(self.address) as receiver:
+                while True:
+                    raw_bytes, arrival_time = receiver.next()
+                    words = numpy.frombuffer(
+                        raw_bytes[0 : (len(raw_bytes) // 4) * 4], dtype="<u4"
+                    )
+                    if len(words) > 0:
+                        events: numpy.typing.NDArray[numpy.void] = numpy.ndarray(
+                            len(words),
+                            dtype=events_stream.EVENTS_DTYPE,
+                        )
+                        events["t"] = arrival_time
+                        events["x"] = (words >> 16) & 0x7FFF
+                        events["y"] = words & 0x7FFF
+                        events["on"] = (words >> 15) & 1
+                        yield events
         else:
             raise Exception(f'unknown format "{self.format}"')

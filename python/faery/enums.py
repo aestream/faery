@@ -92,7 +92,7 @@ ColormapType = typing.Literal["sequential", "diverging", "cyclic"]
 
 ColorblindnessType = typing.Literal["protanopia", "deuteranopia", "tritanopia"]
 
-UdpFormat = typing.Literal["t64_x16_y16_on8", "t32_x16_y15_on1"]
+UdpFormat = typing.Literal["t64_x16_y16_on8", "t32_x16_y15_on1", "spiffer"]
 
 VALIDATORS: dict[str, typing.Any] = {}
 

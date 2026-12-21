@@ -12,7 +12,7 @@ UDP streaming is useful for:
 
 ## Supported UDP formats
 
-Faery supports two binary UDP formats for event transmission:
+Faery supports three binary UDP formats for event transmission:
 
 ### t64_x16_y16_on8 (Default)
 - **Timestamp**: 64-bit (8 bytes)
@@ -28,6 +28,21 @@ Faery supports two binary UDP formats for event transmission:
 - **Y coordinate**: 15-bit + 1-bit polarity (2 bytes total)
 - **Total**: 8 bytes per event
 - **Use case**: Bandwidth-constrained networks, lower timestamp precision acceptable
+
+### spiffer
+- **Timestamp**: none on the wire; each received packet is stamped with its arrival time (microseconds, monotonic clock)
+- **Event word**: 32-bit, little-endian, one word per event (4 bytes per event)
+- **Bit layout**: `[31]` timestamp flag (always 1: absent), `[30:16]` x coordinate (15-bit), `[15]` polarity, `[14:0]` y coordinate (15-bit)
+- **Use case**: Interfacing with [spif](https://github.com/SpiNNakerManchester/spif) / spiffer hardware, which connects event cameras to SpiNNaker systems over UDP ports 3333 (pipe 0) and 3334 (pipe 1). This format is also wire-compatible with AEStream's timestamp-less UDP streaming.
+- **Notes**: When sending with this format, timestamps are dropped and the timestamp-absent flag is set, since spiffer does not transmit timestamps. The default packet size is 256 events, matching spiffer's batch size. Coordinates are limited to 15 bits (max 32767).
+
+```sh
+# Receive events from a spiffer pipe (spiffer listens on 3333/3334)
+faery input udp localhost:3333 --dimensions 640x480 --format spiffer output file received.es
+
+# Send events to a spif board through spiffer
+faery input file events.aedat4 output udp spif-host:3333 --format spiffer
+```
 
 ## Basic usage
 
