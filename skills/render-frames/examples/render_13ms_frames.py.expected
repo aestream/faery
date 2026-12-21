@@ -1,0 +1,8 @@
+recording: dvs.es (320x240, 00:00:00.000000 -> 00:00:00.999001)
+input stream: FiniteEventsStream
+regularize(76.92 Hz) -> FiniteRegularEventsStream (13000 us packets)
+render(batlow, exponential, tau=13 ms) -> FiniteRegularFrameStream
+first frame: t=00:00:00.013000 shape=(240, 320, 4) dtype=uint8
+wrote frame_0.png next to this script
+frames: 77
+colorblind check: batlow under deuteranopia simulation has 256 samples (sequential)

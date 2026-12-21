@@ -1,0 +1,6 @@
+input: dvs.es, 473225 events
+wrote converted.csv (7764209 bytes)
+read back: 473225 events
+event count preserved: True
+first timestamp preserved: True
+last timestamp preserved: True

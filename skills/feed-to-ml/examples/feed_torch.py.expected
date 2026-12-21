@@ -1,0 +1,3 @@
+stream: 320x240 at 60 Hz
+first frame: shape=(2, 240, 320) sum=81873
+frames handed over: 60

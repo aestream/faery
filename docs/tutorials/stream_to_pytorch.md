@@ -24,6 +24,14 @@ In this tutorial we run a convolutional edge detector over a live event stream.
 We use a file recording so the notebook runs anywhere; swapping in a camera is a
 one-line change (see the end of the tutorial).
 
+:::{note}
+Looking for a minimal runnable example instead of a narrative tutorial? The
+[`feed-to-ml`](https://github.com/aestream/faery/tree/main/skills/feed-to-ml)
+agent skill ships short scripts (`feed_numpy.py`, `feed_torch.py`,
+`feed_jax.py`) with recorded expected output. This tutorial is the deep dive;
+the skill is the quickstart.
+:::
+
 :::{tip}
 This page is a Jupyter notebook stored as [jupytext](https://jupytext.readthedocs.io/)
 Markdown. To run it locally, download the source

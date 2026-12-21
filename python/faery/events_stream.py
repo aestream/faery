@@ -651,6 +651,104 @@ class Output(typing.Generic[OutputState]):
                 events, width, height, dtype, buffers[index % len(buffers)]
             )
 
+    def to_torch_frames(
+        self,
+        dtype: typing.Literal["u8", "u16", "u32", "f32"] = "u16",
+        device: typing.Optional[typing.Any] = None,
+        prefetch: int = 0,
+    ) -> collections.abc.Iterator[typing.Any]:
+        """
+        Yields per-packet `(2, height, width)` frames as torch tensors.
+
+        Convenience wrapper around `to_dlpack_frame`: each packet is
+        rasterized and imported into torch via DLPack, with `device` passed
+        directly to `torch.from_dlpack` (one-step transfer, no separate
+        `.to()` copy). Semantics are identical to
+        `to_dlpack_frame` — on an irregular stream each packet becomes one
+        frame with irregular timing, so call `regularize` first when frame
+        timing matters. Buffer reuse (`out=`) is deliberately not
+        exposed: a torch tensor would alias the reused buffer; use
+        `to_dlpack_frame` directly for pinned-buffer asynchronous uploads.
+
+        Args:
+            dtype: Frame dtype, one of "u8", "u16" (default), "u32", "f32".
+            device: Optional device passed to `torch.from_dlpack` (e.g.
+                "cuda"); None keeps the frame on the host.
+            prefetch: Frames to rasterize ahead in a background thread
+                (0 disables the thread).
+
+        Returns:
+            An iterator of PyTorch tensors. The type is intentionally typing.Any
+            to avoid depending on PyTorch.
+        """
+        import torch  # type: ignore
+
+        for frame in self.to_dlpack_frame(dtype=dtype, prefetch=prefetch):
+            yield torch.from_dlpack(frame, device=device)
+
+    def to_torch_indices(
+        self,
+        device: typing.Optional[typing.Any] = None,
+        **kwargs: typing.Any,
+    ) -> collections.abc.Iterator[typing.Any]:
+        """
+        Yields per-packet flat int32 event indices as torch tensors.
+
+        Convenience wrapper around `to_dlpack_indices`: one index per event
+        (`p * height * width + y * width + x`), imported into torch via
+        DLPack with `device` passed directly to `torch.from_dlpack`. Rebuild
+        a polarity-split `(2, height, width)` frame on device with one
+        `index_add_`. Semantics
+        are identical to `to_dlpack_indices`; torch is imported lazily and
+        remains an optional dependency of faery.
+
+        Args:
+            device: Optional device passed to `torch.from_dlpack`; None
+                keeps the indices on the host.
+            **kwargs: Forwarded to `to_dlpack_indices` (`batch_events`,
+                `out`, `prefetch`, `windows_per_batch`).
+        Returns:
+            An iterator of PyTorch tensors. The type is intentionally typing.Any
+            to avoid depending on PyTorch.
+        """
+        import torch  # type: ignore
+
+        for indices in self.to_dlpack_indices(**kwargs):
+            yield torch.from_dlpack(indices, device=device)
+
+    def to_jax_frames(
+        self,
+        dtype: typing.Literal["u8", "u16", "u32", "f32"] = "u16",
+        device: typing.Optional[typing.Any] = None,
+        prefetch: int = 0,
+    ) -> collections.abc.Iterator[typing.Any]:
+        """
+        Yields per-packet `(2, height, width)` frames as JAX arrays.
+
+        Convenience wrapper around `to_dlpack_frame`: each packet is
+        rasterized and imported into JAX via DLPack, with `device` passed
+        directly to `jax.dlpack.from_dlpack` (one-step placement, no
+        separate `jax.device_put`). Semantics are identical to
+        `to_dlpack_frame` — on an irregular stream each packet becomes one
+        frame with irregular timing, so call `regularize` first when frame
+        timing matters. jax is imported lazily and remains an optional
+        dependency of faery.
+
+        Args:
+            dtype: Frame dtype, one of "u8", "u16" (default), "u32", "f32".
+            device: Optional device passed to `jax.dlpack.from_dlpack`;
+                None uses the default backend.
+            prefetch: Frames to rasterize ahead in a background thread
+                (0 disables the thread).
+        Returns:
+            An iterator of PyTorch tensors. The type is intentionally typing.Any
+            to avoid depending on Jax.
+        """
+        import jax  # type: ignore
+
+        for frame in self.to_dlpack_frame(dtype=dtype, prefetch=prefetch):
+            yield jax.dlpack.from_dlpack(frame, device=device)
+
 
 class EventsStream(
     stream.Stream[numpy.ndarray], Output[events_stream_state.EventsStreamState]

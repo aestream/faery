@@ -1,0 +1,7 @@
+symptom 1: live stream is EventsStream
+  to_array exists: False
+  after time_slice: FiniteEventsStream, to_array exists: True
+symptom 2: render without regularize gave 37 frames
+  render after regularize(76.92 Hz) gave 77 frames
+symptom 3: isinstance(file_stream, EventsStream): False
+  correct classification: FiniteEventsStream

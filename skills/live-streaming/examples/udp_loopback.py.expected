@@ -1,0 +1,3 @@
+sent 500 events over UDP, received 500
+udp stream to_array exists: False
+after time_slice, to_array exists: True

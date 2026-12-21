@@ -4,7 +4,12 @@ target
 __pycache__
 .vscode
 uv.lock
-.claude/
+.claude/*
+!.claude/skills
+.vibe/*
+!.vibe/skills
 *.so
 tests/data_generated
 src/mp4/x264-build
+skills/*/examples/*.png
+skills/*/examples/*.es

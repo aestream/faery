@@ -1,0 +1,5 @@
+# Dependencies for running the skill examples in skills/*/examples/.
+# Pinned because the .expected comparison is byte-for-byte: a different
+# numpy build can format a float differently. Bump together with any
+# re-recording (python skills/check_skills.py --bless).
+numpy==2.5.5

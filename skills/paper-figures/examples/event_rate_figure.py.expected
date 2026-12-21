@@ -1,0 +1,3 @@
+recording: dvs.es, 00:00:00.000000 -> 00:00:00.999001
+event rate: 100 samples, peak 7961762 events/s
+wrote event_rate.svg (8017 bytes)
